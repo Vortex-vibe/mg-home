@@ -1,0 +1,31 @@
+{
+  "id": "/",
+  "name": "MG HOME INTERIOR — Business Manager",
+  "short_name": "MG Home",
+  "description": "Create quotations, invoices, manage customers, and track payments for your interior business.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f7f8f6",
+  "theme_color": "#183b2b",
+  "icons": [
+    {
+      "src": "/icons/mg-home-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/mg-home-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/mg-home-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
