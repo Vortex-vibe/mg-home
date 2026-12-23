@@ -1,7 +1,7 @@
 import { jsPDF } from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import type { Business, Doc, Payment } from '../types';
-import { calcTotals } from './calculations';
+import { calcLine, calcTotals } from './calculations';
 
 const PAGE_MARGIN = 14;
 const PAGE_BOTTOM_MARGIN = 18;
@@ -73,38 +73,44 @@ export function exportPdf(d: Doc, b: Business) {
   const pageHeight = pdf.internal.pageSize.getHeight();
   const contentWidth = pageWidth - PAGE_MARGIN * 2;
 
-  addBrandMark(pdf, PAGE_MARGIN, 10, 18);
+  const brandMarkSize = 14;
+  addBrandMark(pdf, (pageWidth - brandMarkSize) / 2, 8, brandMarkSize);
   pdf.setTextColor(34, 48, 39);
   pdf.setFont('helvetica', 'bold');
-  pdf.setFontSize(17);
-  pdf.text('MG HOME INTERIOR', PAGE_MARGIN + 23, 17);
+  pdf.setFontSize(18);
+  pdf.text('MG HOME INTERIOR', pageWidth / 2, 30, { align: 'center' });
 
   pdf.setFont('helvetica', 'normal');
   pdf.setFontSize(8);
   pdf.setTextColor(112, 125, 115);
-  pdf.text('MURARI SHARMA  ·  FURNITURE & INTERIORS', PAGE_MARGIN + 23, 23);
+  pdf.text('MURARI SHARMA  |  FURNITURE & INTERIORS', pageWidth / 2, 35, { align: 'center' });
   pdf.setFontSize(9);
   pdf.setTextColor(65, 72, 67);
   pdf.text(
     [b.phone, b.address, b.gstin ? `GSTIN: ${b.gstin}` : ''].filter(Boolean).join('  •  '),
-    PAGE_MARGIN,
-    33,
-    { maxWidth: contentWidth },
+    pageWidth / 2,
+    43,
+    { maxWidth: contentWidth, align: 'center' },
   );
-  pdf.setDrawColor(220);
-  pdf.line(PAGE_MARGIN, 37, pageWidth - PAGE_MARGIN, 37);
+  pdf.setDrawColor(216, 190, 125);
+  pdf.setLineWidth(0.55);
+  pdf.line(PAGE_MARGIN, 49, pageWidth - PAGE_MARGIN, 49);
 
   pdf.setFont('helvetica', 'bold');
   pdf.setFontSize(15);
-  pdf.text(d.type === 'Invoice' ? 'TAX INVOICE' : 'QUOTATION', PAGE_MARGIN, 47);
+  pdf.setTextColor(34, 48, 39);
+  pdf.text(d.type === 'Invoice' ? 'TAX INVOICE' : 'QUOTATION', pageWidth / 2, 60, { align: 'center' });
 
   pdf.setFont('helvetica', 'normal');
   pdf.setFontSize(10);
-  pdf.text(`No. ${d.number}`, PAGE_MARGIN, 55);
-  pdf.text(`Date: ${d.date}`, PAGE_MARGIN, 61);
-  pdf.text(`Customer: ${d.customerName}`, PAGE_MARGIN, 71, { maxWidth: contentWidth });
+  pdf.setTextColor(65, 72, 67);
+  pdf.text(`No. ${d.number}   |   Date: ${d.date}`, PAGE_MARGIN, 69);
+  pdf.setFont('helvetica', 'bold');
+  pdf.text('CUSTOMER', PAGE_MARGIN, 78);
+  pdf.setFont('helvetica', 'normal');
+  pdf.text(d.customerName, PAGE_MARGIN + 23, 78, { maxWidth: contentWidth - 23 });
 
-  const itemTableStartY = 79;
+  const itemTableStartY = 86;
   autoTable(pdf, {
     startY: itemTableStartY,
     head: [['Item', 'Size', 'Qty', 'Sq.ft', 'Rate', 'Amount']],
@@ -112,9 +118,9 @@ export function exportPdf(d: Doc, b: Business) {
       item.name,
       item.size,
       String(item.qty),
-      item.area.toFixed(2),
-      pdfMoney(item.rate),
-      pdfMoney(item.amount),
+      item.calculationMode === 'manual' ? '-' : item.area.toFixed(2),
+      item.calculationMode === 'manual' ? 'Manual' : pdfMoney(item.rate),
+      pdfMoney(calcLine(item)),
     ]),
     margin: { left: PAGE_MARGIN, right: PAGE_MARGIN, bottom: PAGE_BOTTOM_MARGIN },
     styles: { font: 'helvetica', fontSize: 8.5, cellPadding: 2.6, overflow: 'linebreak' },
@@ -170,34 +176,40 @@ export function receiptPdf(p: Payment, _b: Business) {
   const pdf = new jsPDF();
   const pageWidth = pdf.internal.pageSize.getWidth();
 
-  addBrandMark(pdf, PAGE_MARGIN, 10, 18);
+  const brandMarkSize = 14;
+  addBrandMark(pdf, (pageWidth - brandMarkSize) / 2, 8, brandMarkSize);
   pdf.setTextColor(34, 48, 39);
   pdf.setFont('helvetica', 'bold');
-  pdf.setFontSize(17);
-  pdf.text('MG HOME INTERIOR', PAGE_MARGIN + 23, 17);
+  pdf.setFontSize(18);
+  pdf.text('MG HOME INTERIOR', pageWidth / 2, 30, { align: 'center' });
   pdf.setFont('helvetica', 'normal');
   pdf.setTextColor(112, 125, 115);
   pdf.setFontSize(8);
-  pdf.text('MURARI SHARMA  ·  FURNITURE & INTERIORS', PAGE_MARGIN + 23, 23);
+  pdf.text('MURARI SHARMA  |  FURNITURE & INTERIORS', pageWidth / 2, 35, { align: 'center' });
+  pdf.setDrawColor(216, 190, 125);
+  pdf.setLineWidth(0.55);
+  pdf.line(PAGE_MARGIN, 43, pageWidth - PAGE_MARGIN, 43);
 
   pdf.setFont('helvetica', 'normal');
   pdf.setTextColor(65, 72, 67);
-  pdf.setFontSize(10);
-  pdf.text('PAYMENT RECEIPT', PAGE_MARGIN, 45);
+  pdf.setFont('helvetica', 'bold');
+  pdf.setFontSize(15);
+  pdf.text('PAYMENT RECEIPT', pageWidth / 2, 56, { align: 'center' });
+  pdf.setFont('helvetica', 'normal');
   pdf.setFontSize(11);
-  pdf.text(`Receipt no. ${p.number}`, PAGE_MARGIN, 58);
-  pdf.text(`Date: ${p.date}`, PAGE_MARGIN, 67);
-  pdf.text(`Received from: ${p.customerName}`, PAGE_MARGIN, 81, { maxWidth: pageWidth - PAGE_MARGIN * 2 });
-  pdf.text(`Against document: ${p.docId}`, PAGE_MARGIN, 91, { maxWidth: pageWidth - PAGE_MARGIN * 2 });
-  pdf.text(`Payment method: ${p.method}`, PAGE_MARGIN, 101);
-  pdf.text(`Reference: ${p.reference || '-'}`, PAGE_MARGIN, 111);
+  pdf.text(`Receipt no. ${p.number}`, PAGE_MARGIN, 69);
+  pdf.text(`Date: ${p.date}`, PAGE_MARGIN, 78);
+  pdf.text(`Received from: ${p.customerName}`, PAGE_MARGIN, 92, { maxWidth: pageWidth - PAGE_MARGIN * 2 });
+  pdf.text(`Against document: ${p.docId}`, PAGE_MARGIN, 102, { maxWidth: pageWidth - PAGE_MARGIN * 2 });
+  pdf.text(`Payment method: ${p.method}`, PAGE_MARGIN, 112);
+  pdf.text(`Reference: ${p.reference || '-'}`, PAGE_MARGIN, 122);
 
   pdf.setFont('helvetica', 'bold');
   pdf.setFontSize(16);
-  pdf.text(`Amount received: ${pdfMoney(p.amount)}`, PAGE_MARGIN, 130, { maxWidth: pageWidth - PAGE_MARGIN * 2 });
+  pdf.text(`Amount received: ${pdfMoney(p.amount)}`, PAGE_MARGIN, 146, { maxWidth: pageWidth - PAGE_MARGIN * 2 });
 
   pdf.setFont('helvetica', 'normal');
   pdf.setFontSize(10);
-  pdf.text('Thank you for your payment.', PAGE_MARGIN, 151);
+  pdf.text('Thank you for your payment.', PAGE_MARGIN, 160);
   pdf.save(`${p.number}.pdf`);
 }

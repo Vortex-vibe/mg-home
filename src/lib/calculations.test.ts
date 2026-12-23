@@ -12,6 +12,9 @@ describe('measurement conversion',()=>{
 
 describe('document calculations',()=>{
  it('calculates line amount from area and rate',()=>{expect(calcLine(item(16,250))).toBe(4000)});
+ it('uses an entered manual amount without dimensions or a rate',()=>{const manual={...item(0,0),name:'Installation',amount:2500,calculationMode:'manual' as const};expect(calcLine(manual)).toBe(2500)});
+ it('adds manual and automatic items in the same document',()=>{const wardrobe={...item(60,250),amount:15000,calculationMode:'automatic' as const};const install={...item(0,0),name:'Installation',amount:2500,calculationMode:'manual' as const};const transport={...item(0,0),name:'Transport',amount:1000,calculationMode:'manual' as const};expect(calcTotals([wardrobe,install,transport],0,0).total).toBe(18500)});
+ it('keeps existing automatic amounts independent of manual entries',()=>{const auto=item(8,250);const manual={...item(0,0),amount:1000,calculationMode:'manual' as const};expect(calcLine(auto)).toBe(2000);expect(calcLine(manual)).toBe(1000)});
  it('applies discount before GST and rounds the grand total to paise',()=>{const t=calcTotals([item(8,250)],100,18);expect(t.subtotal).toBe(2000);expect(t.taxable).toBe(1900);expect(t.tax).toBe(342);expect(t.total).toBe(2242)});
  it('prevents a discount from creating a negative taxable amount',()=>{const t=calcTotals([item(1,20)],100,18);expect(t.taxable).toBe(0);expect(t.total).toBe(0)});
 });
