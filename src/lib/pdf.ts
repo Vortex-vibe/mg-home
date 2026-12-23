@@ -119,7 +119,7 @@ export function exportPdf(d: Doc, b: Business) {
       item.size,
       String(item.qty),
       item.calculationMode === 'manual' ? '-' : item.area.toFixed(2),
-      item.calculationMode === 'manual' ? 'Manual' : pdfMoney(item.rate),
+      item.rate > 0 ? pdfMoney(item.rate) : '-',
       pdfMoney(calcLine(item)),
     ]),
     margin: { left: PAGE_MARGIN, right: PAGE_MARGIN, bottom: PAGE_BOTTOM_MARGIN },

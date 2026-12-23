@@ -25,7 +25,7 @@ Without Supabase environment values, the app runs in local workspace mode. Recor
 4. Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` from the project API settings in the Vercel project's environment variables. The anon key is intended for frontend use; never add a service-role key to the frontend.
 5. Deploy the Vercel project. Production builds without these Supabase values now show a setup screen instead of presenting a shared-looking demo workspace.
 
-The migration creates business-scoped tables, unique business document numbers, an auth signup trigger for a private business profile, and RLS policies on the private tables. With both environment variables set, the UI requires Supabase email/password sign-in and stores each account's workspace payload in `workspace_data`, protected by an owner-only RLS policy. The normalized business tables are also included for a future relational persistence migration.
+The migration creates business-scoped tables, unique business document numbers, an auth signup trigger for a private business profile, and RLS policies on the private tables. The separate administrator portal is available at `/admin`. Its member and usage reports run through server-verified Supabase functions and expose aggregate usage and account timestamps only, not private document contents. To authorise an administrator, a project owner must add that existing auth user ID to `public.app_admins`; ordinary users cannot grant this role. With both environment variables set, the UI requires Supabase email/password sign-in and stores each account's workspace payload in `workspace_data`, protected by an owner-only RLS policy. The normalized business tables are also included for a future relational persistence migration.
 
 ## Vercel deployment
 
