@@ -17,6 +17,7 @@ create table public.workspace_data (
 alter table public.workspace_data enable row level security;
 create policy "Users manage their workspace data" on public.workspace_data for all to authenticated
  using(owner_id=auth.uid()) with check(owner_id=auth.uid());
+grant select, insert, update, delete on public.workspace_data to authenticated;
 create table public.customers (
   id uuid primary key default gen_random_uuid(), business_id uuid not null references public.businesses(id) on delete cascade,
   name text not null, phone text not null default '', email text not null default '', address text not null default '',
