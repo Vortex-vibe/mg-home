@@ -1,6 +1,6 @@
 import {describe,expect,it} from 'vitest';
 import type {Item} from '../types';
-import {calcLine,calcTotals,sqft,toInches} from './calculations';
+import {calcLine,calcTotals,sqft,today,toInches} from './calculations';
 
 const item=(area:number,rate:number):Item=>({id:'x',name:'Panel',size:'',qty:1,width:0,height:0,unit:'in',area,rate,amount:0,material:''});
 
@@ -17,4 +17,8 @@ describe('document calculations',()=>{
  it('keeps existing automatic amounts independent of manual entries',()=>{const auto=item(8,250);const manual={...item(0,0),amount:1000,calculationMode:'manual' as const};expect(calcLine(auto)).toBe(2000);expect(calcLine(manual)).toBe(1000)});
  it('applies discount before GST and rounds the grand total to paise',()=>{const t=calcTotals([item(8,250)],100,18);expect(t.subtotal).toBe(2000);expect(t.taxable).toBe(1900);expect(t.tax).toBe(342);expect(t.total).toBe(2242)});
  it('prevents a discount from creating a negative taxable amount',()=>{const t=calcTotals([item(1,20)],100,18);expect(t.taxable).toBe(0);expect(t.total).toBe(0)});
+});
+
+describe('today',()=>{
+ it('uses the local calendar date, not UTC',()=>{expect(today(new Date(2026,11,29,0,30))).toBe('2026-12-29');expect(today(new Date(2026,0,5,23,59))).toBe('2026-01-05')});
 });
