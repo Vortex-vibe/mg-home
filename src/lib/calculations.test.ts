@@ -1,6 +1,6 @@
 import {describe,expect,it} from 'vitest';
 import type {Item} from '../types';
-import {calcLine,calcTotals,sqft,today,toInches} from './calculations';
+import {amountInWords,calcLine,calcTotals,sqft,taxSummary,today,toInches} from './calculations';
 
 const item=(area:number,rate:number):Item=>({id:'x',name:'Panel',size:'',qty:1,width:0,height:0,unit:'in',area,rate,amount:0,material:''});
 
@@ -22,4 +22,11 @@ describe('document calculations',()=>{
 
 describe('today',()=>{
  it('uses the local calendar date, not UTC',()=>{expect(today(new Date(2026,11,29,0,30))).toBe('2026-12-29');expect(today(new Date(2026,0,5,23,59))).toBe('2026-01-05')});
+});
+
+describe('real tax invoice helpers',()=>{
+ it('writes the total amount in words like the real bill',()=>{expect(amountInWords(29500)).toBe('Twenty-nine thousand five hundred only');expect(amountInWords(4500)).toBe('Four thousand five hundred only');expect(amountInWords(11800)).toBe('Eleven thousand eight hundred only');expect(amountInWords(0)).toBe('Zero only')});
+ it('uses Indian lakh/crore wording and paise',()=>{expect(amountInWords(125000)).toBe('One lakh twenty-five thousand only');expect(amountInWords(100.50)).toBe('One hundred and fifty paise only')});
+ it('groups the HSN/SAC tax summary and totals the tax',()=>{const a={...item(0,0),name:'Repairing work',amount:25000,calculationMode:'manual' as const,hsn:'94035090'};const rows=taxSummary([a],0,18);expect(rows).toEqual([{hsn:'94035090',taxable:25000,rate:18,tax:4500}])});
+ it('shares discount across HSN groups without losing paise',()=>{const a={...item(0,0),amount:1000,calculationMode:'manual' as const,hsn:'998311'};const b={...item(0,0),amount:2000,calculationMode:'manual' as const,hsn:'94035090'};const rows=taxSummary([a,b],300,18);expect(rows.reduce((s,r)=>s+r.taxable,0)).toBe(2700);expect(rows.reduce((s,r)=>s+r.tax,0)).toBe(486)});
 });
