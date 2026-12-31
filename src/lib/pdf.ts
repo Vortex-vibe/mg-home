@@ -70,57 +70,60 @@ export function exportPdf(d: Doc, b: Business) {
   const totals = calcTotals(d.items, d.discount, effectiveGst);
   const companyName = b.name || 'MG HOME INTERIORS';
 
-  // Header like the real bill: logo, company, address, email/phone, GSTIN.
-  addLogo(pdf, b, pageWidth / 2, 8, 14);
-  pdf.setTextColor(34, 48, 39);
+  // Header half-left / half-right, as confirmed in the redesign demo:
+  // left = logo + company details, right = title + invoice meta box.
+  const halfWidth = contentWidth / 2 - 3;
+  const rightX = PAGE_MARGIN + contentWidth / 2 + 3;
+  addLogo(pdf, b, PAGE_MARGIN + 7, 10, 14);
+  pdf.setTextColor(20, 60, 45);
   pdf.setFont('helvetica', 'bold');
-  pdf.setFontSize(18);
-  pdf.text(companyName.toUpperCase(), pageWidth / 2, 30, { align: 'center' });
+  pdf.setFontSize(16);
+  const nameLines = pdf.splitTextToSize(companyName.toUpperCase(), halfWidth - 18);
+  pdf.text(nameLines, PAGE_MARGIN + 18, 16);
   pdf.setFont('helvetica', 'normal');
   pdf.setFontSize(9);
-  pdf.setTextColor(65, 72, 67);
-  let y = 36;
+  pdf.setTextColor(45, 53, 48);
+  let leftY = Math.max(28, 16 + nameLines.length * 6);
   const headerLines = [
     b.address,
-    [b.email ? `Email: ${b.email}` : '', b.phone ? `Phone: ${b.phone}` : ''].filter(Boolean).join(', '),
-    [b.gstin ? `GSTIN: ${b.gstin}` : '', b.owner ? `Owner: ${b.owner}` : ''].filter(Boolean).join('   |   '),
+    b.email ? `Email: ${b.email}` : '',
+    b.phone ? `Phone: ${b.phone}` : '',
+    b.gstin ? `GSTIN: ${b.gstin}` : '',
+    b.owner ? `Owner: ${b.owner}` : '',
+    b.pan ? `Company PAN: ${b.pan}` : '',
   ].filter(Boolean);
   for (const line of headerLines) {
-    const wrapped = pdf.splitTextToSize(line, contentWidth);
-    pdf.text(wrapped, pageWidth / 2, y, { align: 'center' });
-    y += wrapped.length * 4.5;
+    const wrapped = pdf.splitTextToSize(line, halfWidth);
+    if (line.startsWith('Company PAN:')) pdf.setFont('helvetica', 'bold');
+    pdf.text(wrapped, PAGE_MARGIN, leftY);
+    pdf.setFont('helvetica', 'normal');
+    leftY += wrapped.length * 4.5;
   }
-  pdf.setDrawColor(216, 190, 125);
-  pdf.setLineWidth(0.55);
-  pdf.line(PAGE_MARGIN, y + 1, pageWidth - PAGE_MARGIN, y + 1);
-  y += 8;
-
   pdf.setFont('helvetica', 'bold');
-  pdf.setFontSize(15);
-  pdf.setTextColor(34, 48, 39);
-  pdf.text(isInvoice ? 'Tax Invoice' : 'Quotation', pageWidth / 2, y, { align: 'center' });
-  y += 6;
-
-  // Invoice No. / Dated / CASH BILL / Vehicle No. / Mode-Terms of Payment.
+  pdf.setFontSize(18);
+  pdf.setTextColor(20, 60, 45);
+  pdf.text(isInvoice ? 'Tax Invoice' : 'Quotation', pageWidth - PAGE_MARGIN, 16, { align: 'right' });
   const metaRows: string[][] = [
-    [`${isInvoice ? 'Invoice No.' : 'Quotation No.'} ${d.number}`, `Dated: ${billDate(d.date)}`],
+    [isInvoice ? 'Invoice No.' : 'Quotation No.', d.number],
+    ['Dated', billDate(d.date)],
   ];
-  const metaSecond = [
-    isInvoice && d.cashBill ? 'CASH BILL' : '',
-    d.vehicleNo ? `Vehicle No.: ${d.vehicleNo}` : '',
-  ].filter(Boolean).join('    ');
-  if (metaSecond || d.paymentMode) {
-    metaRows.push([metaSecond, d.paymentMode ? `Mode/Terms of Payment: ${d.paymentMode}` : '']);
-  }
+  if (isInvoice && d.cashBill) metaRows.push(['Bill Type', 'CASH BILL']);
+  if (d.vehicleNo) metaRows.push(['Vehicle No.', d.vehicleNo]);
+  if (d.paymentMode) metaRows.push(['Mode / Terms', d.paymentMode]);
   autoTable(pdf, {
-    startY: y,
+    startY: 20,
     body: metaRows,
     theme: 'grid',
-    margin: { left: PAGE_MARGIN, right: PAGE_MARGIN, bottom: PAGE_BOTTOM_MARGIN },
-    styles: { font: 'helvetica', fontSize: 9, cellPadding: 2.6, textColor: [45, 53, 48] },
-    columnStyles: { 0: { cellWidth: contentWidth / 2 }, 1: { cellWidth: contentWidth / 2 } },
+    margin: { left: rightX, right: PAGE_MARGIN, bottom: PAGE_BOTTOM_MARGIN },
+    styles: { font: 'helvetica', fontSize: 9, cellPadding: 2.6, textColor: [45, 53, 48], lineColor: [170, 185, 175] },
+    alternateRowStyles: { fillColor: [232, 242, 235] },
+    columnStyles: { 0: { cellWidth: halfWidth * 0.45, fontStyle: 'bold', textColor: [90, 100, 92] }, 1: { cellWidth: halfWidth * 0.55, halign: 'right', fontStyle: 'bold' } },
   });
-  y = finalY(pdf, y) + 4;
+  let y = Math.max(leftY, finalY(pdf, 20)) + 4;
+  pdf.setDrawColor(20, 60, 45);
+  pdf.setLineWidth(0.6);
+  pdf.line(PAGE_MARGIN, y, pageWidth - PAGE_MARGIN, y);
+  y += 6;
 
   // Buyer (Bill to) on the left, BANK DETAILS on the right, like the real bill.
   const bankLines = d.includeBankDetails === false ? [] : [
@@ -131,10 +134,12 @@ export function exportPdf(d: Doc, b: Business) {
     b.bankBranch ? `BRANCH: ${b.bankBranch}` : '',
     b.upiId ? `UPI: ${b.upiId}` : '',
   ].filter(Boolean);
-  const buyerText = ['Buyer (Bill to)', d.customerName, d.buyerAddress || ''].filter(Boolean).join('\n');
+  const buyerText = [d.customerName, d.buyerAddress || ''].filter(Boolean).join('\n');
   autoTable(pdf, {
     startY: y,
-    body: [[buyerText, bankLines.length ? `BANK DETAILS:\n${bankLines.join('\n')}` : '']],
+    head: [['Buyer (Bill to)', bankLines.length ? 'Bank Details' : '']],
+    body: [[buyerText, bankLines.join('\n')]],
+    headStyles: { fillColor: [232, 242, 235], textColor: [20, 60, 45], fontStyle: 'bold', fontSize: 9 },
     theme: 'grid',
     margin: { left: PAGE_MARGIN, right: PAGE_MARGIN, bottom: PAGE_BOTTOM_MARGIN },
     styles: { font: 'helvetica', fontSize: 9, cellPadding: 3, textColor: [45, 53, 48], overflow: 'linebreak' },
@@ -167,7 +172,8 @@ export function exportPdf(d: Doc, b: Business) {
     theme: 'grid',
     margin: { left: PAGE_MARGIN, right: PAGE_MARGIN, bottom: PAGE_BOTTOM_MARGIN },
     styles: { font: 'helvetica', fontSize: 9, cellPadding: 2.8, textColor: [45, 53, 48], overflow: 'linebreak' },
-    headStyles: { fillColor: [26, 64, 47], fontSize: 9 },
+    headStyles: { fillColor: [20, 60, 45], textColor: [255, 255, 255], fontStyle: 'bold', fontSize: 9 },
+    alternateRowStyles: { fillColor: [246, 250, 247] },
     columnStyles: {
       0: { cellWidth: contentWidth - 62 },
       1: { cellWidth: 28, halign: 'center' },
@@ -178,6 +184,9 @@ export function exportPdf(d: Doc, b: Business) {
         data.cell.styles.halign = data.column.index === 2 ? 'right' : 'left';
         if (data.row.index === particulars.length + totalRows.length - 1) {
           data.cell.styles.fontStyle = 'bold';
+          data.cell.styles.fillColor = [232, 242, 235];
+          data.cell.styles.textColor = [20, 60, 45];
+          data.cell.styles.fontSize = 10;
         }
       }
     },
@@ -215,12 +224,12 @@ export function exportPdf(d: Doc, b: Business) {
     ensureSpace(30);
     autoTable(pdf, {
       startY: y,
-      head: [['HSN/SAC', 'Taxable Value', 'Integrated Tax Rate', 'Integrated Tax Amount', 'Total Tax Amount']],
+      head: [['HSN/SAC', 'Taxable Value', 'Tax Rate', 'Tax Amount', 'Total Tax']],
       body: rows.map((r) => [r.hsn, pdfMoney(r.taxable), `${r.rate}%`, pdfMoney(r.tax), pdfMoney(r.tax)]),
       theme: 'grid',
       margin: { left: PAGE_MARGIN, right: PAGE_MARGIN, bottom: PAGE_BOTTOM_MARGIN },
       styles: { font: 'helvetica', fontSize: 8.5, cellPadding: 2.6, textColor: [45, 53, 48] },
-      headStyles: { fillColor: [26, 64, 47], fontSize: 8.5 },
+      headStyles: { fillColor: [20, 60, 45], textColor: [255, 255, 255], fontStyle: 'bold', fontSize: 8.5 },
       columnStyles: {
         1: { halign: 'right' },
         2: { halign: 'center' },

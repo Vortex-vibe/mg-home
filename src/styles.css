@@ -29,3 +29,28 @@ body{background:#f4f6f2}body::before{content:"";position:fixed;inset:0;z-index:-
 .editor-table .hsn-input{width:64px}
 
 .field-warning{color:#b3261e;font-size:9px;font-weight:600}
+
+/* Bill redesign (confirmed demo): half/half header, visible green bars, rebuilt boxes */
+.preview-paper{max-width:420px}
+.preview-head{display:grid;grid-template-columns:1fr 1fr;gap:12px;border-bottom:2px solid #143c2d;padding-bottom:10px}
+.preview-brand-lockup img{width:28px;height:28px}
+.preview-brand-lockup b{font-size:10px;color:#143c2d;line-height:1.3}
+.preview-company{margin-top:6px}
+.preview-pan{font-weight:700;color:#143c2d}
+.preview-title{font-size:15px;font-weight:800;color:#143c2d;text-align:right;margin-bottom:6px}
+.preview-meta{border:1px solid #aab9af}
+.preview-meta>div{display:flex;justify-content:space-between;gap:6px;padding:4px 6px;font-size:7px;color:#5a645c}
+.preview-meta>div:nth-child(odd){background:#e8f2eb}
+.preview-meta>div+div{border-top:1px solid #c9d6cc}
+.preview-meta b{color:#222;text-align:right}
+.preview-parties{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px;align-items:start}
+.preview-customer,.preview-bank{border:1px solid #aab9af;padding:0;background:#fff;margin-top:0}
+.preview-customer small,.preview-bank>b{display:block;background:#e8f2eb;color:#143c2d;font-size:7.5px;font-weight:700;letter-spacing:0;padding:5px 7px}
+.preview-customer b,.preview-customer span,.preview-bank span{padding:2px 7px}
+.preview-customer b{padding-top:6px}
+.preview-bank span:last-child,.preview-customer span:last-child{padding-bottom:6px}
+.preview-lines{border:1px solid #aab9af}
+.preview-line{padding:6px 7px}
+.preview-line.header{background:#143c2d;color:#fff;font-size:7px;font-weight:700;letter-spacing:.4px}
+.preview-line.header span{color:#fff}
+.preview-tax-summary .preview-lines{border:0}
