@@ -38,7 +38,12 @@ function addTotals(pdf: jsPDF, d: Doc, startY: number) {
     body: [
       ['Subtotal', pdfMoney(totals.subtotal)],
       ['Discount', pdfMoney(totals.discount)],
-      [`GST (${d.gst}%)`, pdfMoney(totals.tax)],
+      ...(d.gst > 0
+        ? [
+            [`CGST (${totals.cgstRate}%)`, pdfMoney(totals.cgst)],
+            [`SGST (${totals.sgstRate}%)`, pdfMoney(totals.sgst)],
+          ]
+        : []),
       ['Total', pdfMoney(totals.total)],
     ],
     theme: 'plain',
@@ -56,7 +61,7 @@ function addTotals(pdf: jsPDF, d: Doc, startY: number) {
       1: { cellWidth: 40, halign: 'right' },
     },
     didParseCell(data) {
-      if (data.section === 'body' && data.row.index === 3) {
+      if (data.section === 'body' && data.row.index === (d.gst > 0 ? 4 : 2)) {
         data.cell.styles.fontStyle = 'bold';
         data.cell.styles.lineWidth = 0.35;
         data.cell.styles.lineColor = [26, 64, 47];
@@ -87,7 +92,7 @@ export function exportPdf(d: Doc, b: Business) {
   pdf.setFontSize(9);
   pdf.setTextColor(65, 72, 67);
   pdf.text(
-    [b.phone, b.address, b.gstin ? `GSTIN: ${b.gstin}` : ''].filter(Boolean).join('  •  '),
+    [b.owner ? `Owner: ${b.owner}` : '', b.phone, b.address, b.gstin ? `GSTIN: ${b.gstin}` : ''].filter(Boolean).join('  •  '),
     pageWidth / 2,
     43,
     { maxWidth: contentWidth, align: 'center' },
@@ -142,7 +147,29 @@ export function exportPdf(d: Doc, b: Business) {
     totalsStartY = PAGE_MARGIN;
   }
 
-  const totalsEndY = addTotals(pdf, d, totalsStartY);
+  let totalsEndY = addTotals(pdf, d, totalsStartY);
+  const bankLines = [
+    b.accountHolder ? `Account holder: ${b.accountHolder}` : '',
+    b.bankName ? `Bank: ${b.bankName}` : '',
+    b.accountNumber ? `Account no.: ${b.accountNumber}` : '',
+    b.ifsc ? `IFSC: ${b.ifsc}` : '',
+    b.upiId ? `UPI: ${b.upiId}` : '',
+  ].filter(Boolean);
+  if (bankLines.length) {
+    let bankY = totalsEndY + 9;
+    if (bankY + 6 + bankLines.length * 4.5 > pageHeight - PAGE_BOTTOM_MARGIN) {
+      pdf.addPage();
+      bankY = PAGE_MARGIN + 4;
+    }
+    pdf.setFont('helvetica', 'bold');
+    pdf.setFontSize(9);
+    pdf.setTextColor(34, 48, 39);
+    pdf.text('Bank details for payment', PAGE_MARGIN, bankY);
+    pdf.setFont('helvetica', 'normal');
+    pdf.setTextColor(65, 72, 67);
+    bankLines.forEach((line, i) => pdf.text(line, PAGE_MARGIN, bankY + 5 + i * 4.5));
+    totalsEndY = bankY + 5 + bankLines.length * 4.5;
+  }
   if (d.notes.trim()) {
     const noteLines = pdf.splitTextToSize(`Notes: ${d.notes.trim()}`, contentWidth);
     let notesY = totalsEndY + 8;
