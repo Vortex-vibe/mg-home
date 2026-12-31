@@ -1,6 +1,6 @@
 import {describe,expect,it} from 'vitest';
 import type {Item} from '../types';
-import {amountInWords,calcLine,calcTotals,sqft,taxSummary,today,toInches} from './calculations';
+import {amountInWords,calcLine,calcTotals,isDuplicateNumber,nextDocNumber,sqft,taxSummary,today,toInches} from './calculations';
 
 const item=(area:number,rate:number):Item=>({id:'x',name:'Panel',size:'',qty:1,width:0,height:0,unit:'in',area,rate,amount:0,material:''});
 
@@ -29,4 +29,10 @@ describe('real tax invoice helpers',()=>{
  it('uses Indian lakh/crore wording and paise',()=>{expect(amountInWords(125000)).toBe('One lakh twenty-five thousand only');expect(amountInWords(100.50)).toBe('One hundred and fifty paise only')});
  it('groups the HSN/SAC tax summary and totals the tax',()=>{const a={...item(0,0),name:'Repairing work',amount:25000,calculationMode:'manual' as const,hsn:'94035090'};const rows=taxSummary([a],0,18);expect(rows).toEqual([{hsn:'94035090',taxable:25000,rate:18,tax:4500}])});
  it('shares discount across HSN groups without losing paise',()=>{const a={...item(0,0),amount:1000,calculationMode:'manual' as const,hsn:'998311'};const b={...item(0,0),amount:2000,calculationMode:'manual' as const,hsn:'94035090'};const rows=taxSummary([a,b],300,18);expect(rows.reduce((s,r)=>s+r.taxable,0)).toBe(2700);expect(rows.reduce((s,r)=>s+r.tax,0)).toBe(486)});
+});
+
+describe('invoice numbering manual/automatic',()=>{
+ it('automatic numbering continues after the highest existing number',()=>{expect(nextDocNumber('INV',[])).toBe('INV-0001');expect(nextDocNumber('INV',['INV-0001','INV-0003'])).toBe('INV-0004')});
+ it('manual numbers do not break or duplicate automatic numbering',()=>{expect(nextDocNumber('INV',['024','INV-0002'])).toBe('INV-0003');expect(nextDocNumber('QTN',['INV-0009'])).toBe('QTN-0001')});
+ it('detects a duplicate manual number',()=>{expect(isDuplicateNumber('024',['024'])).toBe(true);expect(isDuplicateNumber(' 024 ',['024'])).toBe(true);expect(isDuplicateNumber('025',['024'])).toBe(false);expect(isDuplicateNumber('',['024'])).toBe(false)});
 });

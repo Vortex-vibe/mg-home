@@ -27,3 +27,5 @@ body{background:#f4f6f2}body::before{content:"";position:fixed;inset:0;z-index:-
 .logo-upload>div{display:grid;gap:5px}
 .logo-upload small{font-size:10px;color:#8c948e;line-height:1.45}
 .editor-table .hsn-input{width:64px}
+
+.field-warning{color:#b3261e;font-size:9px;font-weight:600}

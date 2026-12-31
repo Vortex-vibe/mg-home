@@ -16,3 +16,8 @@ export type TaxSummaryRow={hsn:string;taxable:number;rate:number;tax:number};
 // HSN/SAC tax summary like the real bill: items grouped by HSN/SAC, discount
 // shared in proportion to each group's value, tax at the document GST rate.
 export const taxSummary=(items:Item[],discount:number,gst:number):TaxSummaryRow[]=>{const totals=calcTotals(items,discount,gst);const groups=new Map<string,number>();items.forEach(i=>{const hsn=(i.hsn||'').trim()||'—';groups.set(hsn,(groups.get(hsn)||0)+calcLine(i));});const rows=[...groups.entries()].map(([hsn,value])=>{const taxable=totals.subtotal>0?Math.round(totals.taxable*value/totals.subtotal*100)/100:0;return{hsn,taxable,rate:gst,tax:Math.round(taxable*gst)/100};});if(rows.length){const last=rows[rows.length-1];last.taxable=Math.round((last.taxable+totals.taxable-rows.reduce((s,r)=>s+r.taxable,0))*100)/100;last.tax=Math.round((last.tax+totals.tax-rows.reduce((s,r)=>s+r.tax,0))*100)/100;}return rows;};
+
+// Next automatic document number: highest existing prefix-N plus one, so
+// manual numbers (e.g. 024) and deletions never cause a duplicate.
+export const nextDocNumber=(prefix:string,existing:string[]):string=>{const esc=prefix.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');const re=new RegExp('^'+esc+'-(\\d+)$','i');let max=0;existing.forEach(n=>{const m=n.trim().match(re);if(m)max=Math.max(max,parseInt(m[1],10))});return prefix+'-'+String(max+1).padStart(4,'0')};
+export const isDuplicateNumber=(number:string,existing:string[]):boolean=>{const n=number.trim().toLowerCase();return n!==''&&existing.some(x=>x.trim().toLowerCase()===n)};
