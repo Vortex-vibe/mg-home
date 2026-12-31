@@ -32,13 +32,14 @@ function addBrandMark(pdf: jsPDF, x: number, y: number, size: number) {
 }
 
 function addTotals(pdf: jsPDF, d: Doc, startY: number) {
-  const totals = calcTotals(d.items, d.discount, d.gst);
+  const effectiveGst = d.includeGst === false ? 0 : d.gst;
+  const totals = calcTotals(d.items, d.discount, effectiveGst);
   autoTable(pdf, {
     startY,
     body: [
       ['Subtotal', pdfMoney(totals.subtotal)],
       ['Discount', pdfMoney(totals.discount)],
-      ...(d.gst > 0
+      ...(effectiveGst > 0
         ? [
             [`CGST (${totals.cgstRate}%)`, pdfMoney(totals.cgst)],
             [`SGST (${totals.sgstRate}%)`, pdfMoney(totals.sgst)],
@@ -61,7 +62,7 @@ function addTotals(pdf: jsPDF, d: Doc, startY: number) {
       1: { cellWidth: 40, halign: 'right' },
     },
     didParseCell(data) {
-      if (data.section === 'body' && data.row.index === (d.gst > 0 ? 4 : 2)) {
+      if (data.section === 'body' && data.row.index === (effectiveGst > 0 ? 4 : 2)) {
         data.cell.styles.fontStyle = 'bold';
         data.cell.styles.lineWidth = 0.35;
         data.cell.styles.lineColor = [26, 64, 47];
@@ -148,7 +149,7 @@ export function exportPdf(d: Doc, b: Business) {
   }
 
   let totalsEndY = addTotals(pdf, d, totalsStartY);
-  const bankLines = [
+  const bankLines = d.includeBankDetails === false ? [] : [
     b.accountHolder ? `Account holder: ${b.accountHolder}` : '',
     b.bankName ? `Bank: ${b.bankName}` : '',
     b.accountNumber ? `Account no.: ${b.accountNumber}` : '',
